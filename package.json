@@ -4,7 +4,7 @@
   "description": "A complete SaaS starter template built with Next.js, TypeScript, and modern web technologies",
   "private": true,
   "engines": {
-    "node": ">=18.18.0",
+    "node": ">=22",
     "pnpm": ">=9.0.0"
   },
   "packageManager": "pnpm@9.15.9",
@@ -12,50 +12,42 @@
     "dev": "next dev --turbopack",
     "build": "next build",
     "start": "next start",
-    "db:types": "supabase gen types typescript --project-id your-project-id > lib/supabase/types.ts"
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "db:types": "npx supabase gen types typescript --linked > lib/supabase/database.types.ts"
   },
   "dependencies": {
     "@radix-ui/react-avatar": "^1.1.1",
     "@radix-ui/react-dropdown-menu": "^2.1.2",
     "@radix-ui/react-label": "^2.1.0",
-    "@radix-ui/react-radio-group": "^1.2.1",
     "@radix-ui/react-slot": "^1.1.0",
-    "@supabase/ssr": "^0.5.1",
-    "@supabase/supabase-js": "^2.45.4",
-    "@tailwindcss/postcss": "4.1.7",
-    "@tanstack/query-devtools": "^5.81.2",
-    "@tanstack/react-query": "^5.81.5",
-    "@tanstack/react-query-devtools": "^5.81.5",
-    "@types/node": "^22.15.18",
-    "@types/react": "19.1.4",
-    "@types/react-dom": "19.1.5",
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.121.0",
     "@vercel/analytics": "^1.5.0",
-    "autoprefixer": "^10.4.21",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
-    "dotenv": "^16.5.0",
-
     "lucide-react": "^0.460.0",
-    "next": "15.5.27",
-    "postcss": "^8.5.3",
-    "react": "^19.1.9",
-    "react-dom": "^19.1.9",
-    "react-intersection-observer": "^9.16.0",
+    "next": "15.5.31",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "server-only": "^0.0.1",
     "stripe": "^17.3.1",
-    "swr": "^2.3.3",
-    "tailwind-merge": "^2.5.4",
-    "tailwindcss": "4.1.7",
-    "tailwindcss-animate": "^1.0.7",
-
-    "typescript": "^5.8.3",
-    "vaul": "^0.9.9",
-    "zod": "^3.24.1"
+    "tailwind-merge": "^3.7.3",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@types/jest": "^29.5.12",
-    "jest": "^29.7.0",
-    "jest-environment-node": "^29.7.0",
-    "ts-jest": "^29.1.2"
+    "@electric-sql/pglite": "^0.6.4",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^22.15.18",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5.8.3",
+    "vitest": "^5.1.2"
+  },
+  "pnpm": {
+    "overrides": {
+      "next>postcss": "^8.5.35"
+    }
   }
 }

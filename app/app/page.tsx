@@ -1,13 +1,8 @@
 import { getUserWithAccess } from '@/lib/auth/dal';
-import { Zap, ArrowRight } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import Link from 'next/link';
-import { config } from '@/lib/config';
 
 // Force dynamic rendering since we use cookies for authentication
 export const dynamic = 'force-dynamic';
 
-// Client component for animations
 function AnimatedContent() {
   return (
     <>
@@ -28,7 +23,7 @@ function AnimatedContent() {
         <h1 className="text-4xl md:text-6xl lg:text-7xl font-bold text-foreground mb-6 leading-tight animate-slide-up">
           Write Your Next
           <span className="block gradient-text animate-gradient">
-            Million Dollar App
+            Feature
           </span>
           <span className="block text-muted-foreground">
             Here
@@ -49,9 +44,6 @@ export default async function AppPage() {
   // This will redirect to sign-in if not authenticated
   // This will redirect to home with access=required if no payment
   const userData = await getUserWithAccess();
-
-  // At this point, we know the user is authenticated AND has paid access
-  console.log(`[APP] Authorized user accessing app: ${userData.email}`);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-background via-background to-background relative overflow-hidden">

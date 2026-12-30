@@ -143,12 +143,6 @@ export function CookieBanner() {
   // Use CSS transitions for performance - no framer-motion needed
   return (
     <>
-      {/* Backdrop */}
-      <div
-        className="fixed inset-0 bg-foreground/20 backdrop-blur-sm z-40 transition-opacity duration-[var(--duration-slow)]"
-        onClick={() => !showSettings && acceptEssentialOnly()}
-      />
-      
       {/* Banner */}
       <div className="fixed bottom-0 left-0 right-0 z-50 p-4 transition-transform duration-[var(--duration-slow)] ease-out animate-slide-up">
         <Card className="max-w-4xl mx-auto bg-background border shadow-2xl">
@@ -200,6 +194,7 @@ export function CookieBanner() {
                   variant="ghost"
                   size="sm"
                   className="flex-shrink-0"
+                  aria-label="Close and accept essential cookies only"
                 >
                   <X className="h-4 w-4" />
                 </Button>
@@ -212,6 +207,7 @@ export function CookieBanner() {
                 <h3 className="text-xl font-semibold text-foreground">Cookie Preferences</h3>
                 <Button
                   onClick={() => setShowSettings(false)}
+                  aria-label="Close cookie settings"
                   variant="ghost"
                   size="sm"
                 >

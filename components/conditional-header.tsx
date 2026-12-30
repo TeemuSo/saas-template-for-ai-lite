@@ -3,15 +3,17 @@
 import { usePathname } from 'next/navigation';
 import { Header } from '@/components/header';
 import { useAuth } from '@/lib/auth/auth-provider';
+import { config } from '@/lib/config';
+
+const { signIn, signUp, forgotPassword, resetPassword } = config.auth.paths;
+const authPages: string[] = [signIn, signUp, forgotPassword, resetPassword];
 
 export function ConditionalHeader() {
   const pathname = usePathname();
   const { user, dbUser, loading } = useAuth();
   
-  // Don't show header on login pages
-  const hideHeader = pathname === '/sign-in' || pathname === '/sign-up';
-  
-  if (hideHeader) {
+  // Don't show header on auth pages
+  if (authPages.includes(pathname)) {
     return null;
   }
   

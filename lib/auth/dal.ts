@@ -137,9 +137,10 @@ export const getUserWithAccess = cache(async (redirectTo?: string) => {
  * @returns User data if authenticated, null if not
  */
 export const getOptionalUser = cache(async () => {
+  // Outside the try block: reading cookies throws a signal Next.js must receive
+  const supabase = await createClient();
+
   try {
-    const supabase = await createClient();
-    
     const { data: { user }, error } = await supabase.auth.getUser();
     
     if (error || !user) {

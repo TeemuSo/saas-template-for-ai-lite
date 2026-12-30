@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Github, Twitter, Mail } from 'lucide-react';
+import { Github } from 'lucide-react';
 
 export function Footer() {
   const currentYear = new Date().getFullYear();
@@ -14,30 +14,16 @@ export function Footer() {
           <div className="col-span-1 md:col-span-2">
             <h3 className="text-xl font-bold mb-4">SaaS Template for AI</h3>
             <p className="text-background/70 mb-4 max-w-md">
-              A complete SaaS Template For AI built with Next.js, PostgreSQL, and Stripe.
-              Launch your SaaS product faster with modern technologies.
+              A SaaS template built with Next.js, PostgreSQL, and Stripe.
+              Free and open source under the MIT license.
             </p>
             <div className="flex space-x-4">
               <Link 
-                href="https://github.com" 
+                href="https://github.com/TeemuSo/saas-template-for-ai-lite"
                 className="text-background/70 hover:text-background transition-colors"
                 aria-label="GitHub"
               >
                 <Github className="h-5 w-5" />
-              </Link>
-              <Link 
-                href="https://twitter.com" 
-                className="text-background/70 hover:text-background transition-colors"
-                aria-label="Twitter"
-              >
-                <Twitter className="h-5 w-5" />
-              </Link>
-              <Link 
-                href="mailto:contact@example.com" 
-                className="text-background/70 hover:text-background transition-colors"
-                aria-label="Email"
-              >
-                <Mail className="h-5 w-5" />
               </Link>
             </div>
           </div>
@@ -101,7 +87,7 @@ export function Footer() {
 
         <div className="border-t border-background/20 mt-8 pt-8 flex flex-col md:flex-row justify-between items-center">
           <p className="text-background/70 text-sm">
-            © {currentYear} SaaS template for AI. All rights reserved.
+            © {currentYear} SaaS Template for AI
           </p>
           <p className="text-background/50 text-xs mt-2 md:mt-0">
             Built with Next.js • Deployed on Vercel
@@ -110,4 +96,4 @@ export function Footer() {
       </div>
     </footer>
   );
-} 
+}

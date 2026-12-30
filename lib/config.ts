@@ -28,7 +28,7 @@ export const config = {
 
   // Authentication settings
   auth: {
-    // Password requirements (used in auth-provider.tsx)
+    // Password requirements (used in lib/auth/validation.ts)
     passwordMinLength: 8,
     passwordRequireUppercase: true,
     passwordRequireLowercase: true,
@@ -40,12 +40,11 @@ export const config = {
       callback: '/auth/callback',
       signIn: '/sign-in',
       signUp: '/sign-up',
+      forgotPassword: '/forgot-password',
+      resetPassword: '/reset-password',
       afterSignIn: '/app',
       afterSignUp: '/app',
     },
-    
-    // Legacy support - keep for backward compatibility
-    emailRedirectTo: '/auth/callback',
   },
   supabase: {
     projectRef: process.env.NEXT_PUBLIC_SUPABASE_URL?.split('.')[0].split('//')[1] || 'your-project-ref',

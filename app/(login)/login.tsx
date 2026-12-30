@@ -16,7 +16,11 @@ export function Login({ mode = 'signin' }: { mode?: 'signin' | 'signup' }) {
   const searchParams = useSearchParams();
   const redirect = searchParams.get('redirect');
   const [formData, setFormData] = useState({ email: '', password: '' });
-  const [error, setError] = useState('');
+  // The callback route redirects here with ?error= when a link is invalid or expired.
+  // Show fixed text: the query string is attacker-controlled.
+  const [error, setError] = useState(
+    searchParams.has('error') ? 'That sign-in link is invalid or has expired. Please try again.' : ''
+  );
   const [pending, setPending] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [success, setSuccess] = useState('');
@@ -95,11 +99,11 @@ export function Login({ mode = 'signin' }: { mode?: 'signin' | 'signup' }) {
               <div className="inline-flex items-center justify-center w-16 h-16 bg-background/20 backdrop-blur-sm rounded-2xl mb-6 animate-scale-in">
                 <Zap className="h-8 w-8 text-primary-foreground" />
               </div>
-              <h1 className="text-4xl font-bold mb-4 animate-fade-in delay-100 text-foreground">
-                Welcome to the Future
+              <h1 className="text-4xl font-bold mb-4 animate-fade-in delay-100">
+                SaaS Template for AI
               </h1>
               <p className="text-xl text-primary-foreground/80 leading-relaxed animate-fade-in delay-200">
-                Join thousands of developers building amazing SaaS applications with our production-ready template.
+                Authentication, payments and a database, wired together and ready for your product.
               </p>
             </div>
             
@@ -169,6 +173,7 @@ export function Login({ mode = 'signin' }: { mode?: 'signin' | 'signup' }) {
                   onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                   required
                   className="mt-1 h-12 rounded-xl border-gray-200 focus:border-primary focus:ring-primary hover-scale"
+                  autoComplete="email"
                   placeholder="Enter your email"
                 />
               </div>
@@ -186,11 +191,13 @@ export function Login({ mode = 'signin' }: { mode?: 'signin' | 'signup' }) {
                     onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                     required
                     className="h-12 rounded-xl border-gray-200 focus:border-primary focus:ring-primary pr-12 hover-scale"
+                    autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
                     placeholder="Enter your password"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
                     className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors hover-scale"
                   >
                     {showPassword ? (
@@ -200,9 +207,19 @@ export function Login({ mode = 'signin' }: { mode?: 'signin' | 'signup' }) {
                     )}
                   </button>
                 </div>
+                {mode === 'signin' && (
+                  <div className="mt-2 text-right">
+                    <Link
+                      href={config.auth.paths.forgotPassword}
+                      className="text-sm font-medium text-primary hover:opacity-80"
+                    >
+                      Forgot password?
+                    </Link>
+                  </div>
+                )}
                 {mode === 'signup' && (
                   <p className="text-xs text-muted-foreground mt-1">
-                    Must be at least {config.auth.passwordMinLength} characters with uppercase, lowercase, number, and special character (!@#$%^&*)
+                    Must be at least {config.auth.passwordMinLength} characters with uppercase, lowercase, number, and special character
                   </p>
                 )}
               </div>
@@ -304,13 +321,6 @@ export function Login({ mode = 'signin' }: { mode?: 'signin' | 'signup' }) {
                 >
                   {mode === 'signin' ? 'Sign up' : 'Sign in'}
                 </Link>
-              </p>
-            </div>
-
-            {/* Trust indicator */}
-            <div className="text-center mt-8 animate-fade-in delay-700">
-              <p className="text-xs text-muted-foreground">
-                Protected by industry-standard encryption
               </p>
             </div>
           </div>

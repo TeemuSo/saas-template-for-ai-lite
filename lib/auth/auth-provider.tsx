@@ -4,50 +4,8 @@ import { createContext, useContext, useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import type { User } from '@supabase/supabase-js';
 import { User as DbUser } from '@/lib/supabase/types';
-import { z } from 'zod';
 import { config } from '@/lib/config';
-
-// Password validation regex patterns
-const passwordPatterns = {
-  uppercase: /[A-Z]/,
-  lowercase: /[a-z]/,
-  number: /[0-9]/,
-  special: /[!@#$%^&*(),.?":{}|<>]/,
-};
-
-// Validation schemas
-const signInSchema = z.object({
-  email: z.string().email('Please enter a valid email address'),
-  password: z.string().min(1, 'Password is required'),
-});
-
-// Enhanced password validation for signup
-const signUpSchema = z.object({
-  email: z.string().email('Please enter a valid email address'),
-  password: z.string()
-    .min(config.auth.passwordMinLength, `Password must be at least ${config.auth.passwordMinLength} characters`)
-    .refine(
-      (password) => {
-        // Check all password requirements
-        if (config.auth.passwordRequireUppercase && !passwordPatterns.uppercase.test(password)) {
-          return false;
-        }
-        if (config.auth.passwordRequireLowercase && !passwordPatterns.lowercase.test(password)) {
-          return false;
-        }
-        if (config.auth.passwordRequireNumbers && !passwordPatterns.number.test(password)) {
-          return false;
-        }
-        if (config.auth.passwordRequireSpecialChars && !passwordPatterns.special.test(password)) {
-          return false;
-        }
-        return true;
-      },
-      {
-        message: `Password must contain at least: one uppercase letter, one lowercase letter, one number, and one special character (!@#$%^&*(),.?":{}|<>)`,
-      }
-    ),
-});
+import { emailSchema, passwordSchema, signInSchema, signUpSchema } from '@/lib/auth/validation';
 
 interface AuthContextType {
   user: User | null;
@@ -56,6 +14,8 @@ interface AuthContextType {
   signIn: (email: string, password: string) => Promise<{ success: boolean; error?: string; }>;
   signUp: (email: string, password: string) => Promise<{ success: boolean; error?: string; requiresConfirmation?: boolean; }>;
   signInWithGoogle: (redirectPath?: string) => Promise<{ success: boolean; error?: string; }>;
+  requestPasswordReset: (email: string) => Promise<{ success: boolean; error?: string; }>;
+  updatePassword: (password: string) => Promise<{ success: boolean; error?: string; }>;
   signOut: () => Promise<{ success: boolean; error?: string; }>;
 }
 
@@ -127,7 +87,7 @@ export function AuthProvider({
       // Validate input
       const result = signInSchema.safeParse({ email, password });
       if (!result.success) {
-        return { success: false, error: result.error.errors[0].message };
+        return { success: false, error: result.error.issues[0].message };
       }
 
       const { error } = await supabase.auth.signInWithPassword({
@@ -136,7 +96,6 @@ export function AuthProvider({
       });
 
       if (error) {
-        console.log(`[AUTH] Sign in failed: ${email} - ${error.message}`);
         
         // Check for rate limiting
         if (error.message.includes('rate limit') || error.status === 429) {
@@ -157,7 +116,6 @@ export function AuthProvider({
         };
       }
 
-      console.log(`[AUTH] Sign in success: ${email}`);
       return { success: true };
 
     } catch (error) {
@@ -171,19 +129,18 @@ export function AuthProvider({
       // Validate input with enhanced password requirements
       const result = signUpSchema.safeParse({ email, password });
       if (!result.success) {
-        return { success: false, error: result.error.errors[0].message };
+        return { success: false, error: result.error.issues[0].message };
       }
 
       const { data: authData, error } = await supabase.auth.signUp({
         email,
         password,
         options: {
-          emailRedirectTo: `${config.app.url}${config.auth.paths.callback}`,
+          emailRedirectTo: `${window.location.origin}${config.auth.paths.callback}`,
         }
       });
 
       if (error) {
-        console.log(`[AUTH] Sign up failed: ${email} - ${error.message}`);
         
         // Handle specific error cases
         if (error.message.includes('already registered') || 
@@ -214,14 +171,12 @@ export function AuthProvider({
 
       // Check if user already exists (Supabase anti-enumeration)
       if (authData.user && authData.user.identities && authData.user.identities.length === 0) {
-        console.log(`[AUTH] Existing user signup attempt: ${email}`);
         return { 
           success: false, 
           error: 'An account with this email already exists. Please sign in instead.' 
         };
       }
 
-      console.log(`[AUTH] Sign up success: ${email} - needs confirmation: ${!authData.session}`);
 
       // User needs email confirmation
       if (authData.user && !authData.session) {
@@ -268,16 +223,69 @@ export function AuthProvider({
     }
   };
 
+  const requestPasswordReset = async (email: string) => {
+    const result = emailSchema.safeParse(email);
+    if (!result.success) {
+      return { success: false, error: result.error.issues[0].message };
+    }
+
+    try {
+      const next = encodeURIComponent(config.auth.paths.resetPassword);
+      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: `${window.location.origin}${config.auth.paths.callback}?next=${next}`,
+      });
+
+      if (error) {
+        console.error('[AUTH] Password reset request failed:', error.message);
+        return {
+          success: false,
+          error: error.status === 429
+            ? 'Too many attempts. Please wait a few minutes before trying again.'
+            : 'Unable to send the reset email. Please try again.',
+        };
+      }
+
+      return { success: true };
+    } catch (error) {
+      console.error('[AUTH] Password reset request error:', error);
+      return { success: false, error: 'An unexpected error occurred. Please try again.' };
+    }
+  };
+
+  const updatePassword = async (password: string) => {
+    const result = passwordSchema.safeParse(password);
+    if (!result.success) {
+      return { success: false, error: result.error.issues[0].message };
+    }
+
+    try {
+      const { error } = await supabase.auth.updateUser({ password });
+
+      if (error) {
+        console.error('[AUTH] Password update failed:', error.message);
+        return {
+          success: false,
+          error: error.code === 'same_password'
+            ? 'Your new password must be different from the old one.'
+            : 'Unable to update your password. Please request a new reset link.',
+        };
+      }
+
+      return { success: true };
+    } catch (error) {
+      console.error('[AUTH] Password update error:', error);
+      return { success: false, error: 'An unexpected error occurred. Please try again.' };
+    }
+  };
+
   const signOut = async () => {
     try {
       const { error } = await supabase.auth.signOut();
       
       if (error) {
-        console.log(`[AUTH] Sign out failed: ${user?.email} - ${error.message}`);
         return { success: false, error: 'Failed to sign out. Please try again.' };
       }
 
-      console.log(`[AUTH] Sign out success: ${user?.email}`);
       setUser(null);
       setDbUser(null);
       
@@ -299,6 +307,8 @@ export function AuthProvider({
     signIn,
     signUp,
     signInWithGoogle,
+    requestPasswordReset,
+    updatePassword,
     signOut,
   };
 
@@ -311,4 +321,4 @@ export function useAuth() {
     throw new Error('useAuth must be used within an AuthProvider');
   }
   return context;
-} 
+}

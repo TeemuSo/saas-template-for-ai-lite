@@ -13,8 +13,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  maximumScale: 1,
-  themeColor: '#3b82f6',
+  themeColor: '#ffffff',
 };
 
 const manrope = Manrope({ 

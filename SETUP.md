@@ -1,189 +1,95 @@
-# Setup Guide - SaaS Template Lite
+# Setup guide
 
-This guide will help you set up your SaaS with payment integration. If you just want to build without payments, see the Quick Start in [README.md](./README.md).
+The full setup, with payments. To try the template without Stripe, use the [Quick start](./README.md#quick-start).
 
-## 🛠️ Prerequisites
+You need [Node.js 22+](https://nodejs.org), [pnpm](https://pnpm.io/installation), a [Supabase](https://supabase.com) account and a [Stripe](https://stripe.com) account.
 
-- **Node.js 18+** - [Download here](https://nodejs.org/)
-- **pnpm** - Install with `npm install -g pnpm`
-- **Supabase Account** - [Sign up free](https://supabase.com)
-- **Stripe Account** - [Sign up free](https://stripe.com)
+## 1. Get the code
 
-## ⚡ Quick Setup
-
-### 1. Clone & Install
 ```bash
-git clone git@github.com:TeemuSo/saas-template-for-ai-lite.git
-cd saas-template-lite
+git clone https://github.com/TeemuSo/saas-template-for-ai-lite.git
+cd saas-template-for-ai-lite
 pnpm install
-```
-
-### 2. Supabase Setup
-
-**Create Project**
-1. Go to [Supabase Dashboard](https://app.supabase.com) → **New Project**
-2. Choose name, password, and region
-3. Wait ~2 minutes for creation
-
-**Link & Setup Database**
-```bash
-# Install Supabase CLI
-npm install -g supabase
-
-# Link to your project (find project-id in dashboard URL)
-supabase link --project-ref your-project-id
-
-# Apply database schema
-supabase db push
-```
-
-**Get API Keys**
-1. Go to **Settings** → **API**
-2. Copy these values:
-   - **Project URL** → `NEXT_PUBLIC_SUPABASE_URL`
-   - **anon public key** → `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-   - **service_role key** → `SUPABASE_SERVICE_ROLE_KEY`
-
-### 3. Stripe Setup
-
-**Create Product**
-1. Go to [Stripe Dashboard](https://dashboard.stripe.com)
-2. **Products** → **Add product**
-3. Set name, price, and save
-4. Copy **Price ID** (starts with `price_`)
-
-**Get API Keys**
-1. **Developers** → **API keys**
-2. Copy **Secret key** → `STRIPE_SECRET_KEY`
-
-**Set Up Webhook**
-1. **Developers** → **Webhooks** → **Add endpoint**
-2. **URL**: `https://your-domain.com/api/stripe/webhook`
-3. **Events**: Select `checkout.session.completed`
-4. Copy **Signing secret** → `STRIPE_WEBHOOK_SECRET`
-
-### 4. Environment Variables
-
-```bash
-# Copy the template
 cp .env.example .env.local
 ```
 
-Edit `.env.local`:
-```env
-# Supabase
-NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
-SUPABASE_SERVICE_ROLE_KEY=your-service-key
+## 2. Supabase
 
-# Stripe
-STRIPE_SECRET_KEY=sk_test_your-key
-STRIPE_WEBHOOK_SECRET=whsec_your-secret
-STRIPE_PRICE_ID=price_your-price-id
+1. Create a project in the [Supabase dashboard](https://supabase.com/dashboard).
+2. Copy these from the project's API settings to `.env.local`:
+   - Project URL → `NEXT_PUBLIC_SUPABASE_URL`
+   - anon key → `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+   - service role key → `SUPABASE_SERVICE_ROLE_KEY` (secret, never expose it in the browser)
+3. Create the tables and access rules:
 
-# App
-NEXT_PUBLIC_SITE_URL=http://localhost:3000
-```
+   ```bash
+   npx supabase login
+   npx supabase link --project-ref your-project-id
+   npx supabase db push
+   ```
 
-### 5. Start Development
+4. Under **Authentication → URL Configuration**, set the site URL to `http://localhost:3000` and add `http://localhost:3000/**` to the redirect URLs. Password reset, email confirmation and Google sign-in need this.
+
+### Google sign-in (optional)
+
+Enable Google under **Authentication → Providers** and follow the [Supabase guide](https://supabase.com/docs/guides/auth/social-login/auth-google). If you don't want it, remove the Google button from `app/(login)/login.tsx`.
+
+## 3. Stripe
+
+Use test mode until everything works.
+
+1. Create a product with a **one-time** price. Copy the price ID (`price_...`) to `STRIPE_PRICE_ID`.
+2. Copy the secret key (`sk_test_...`) to `STRIPE_SECRET_KEY`.
+3. Install the [Stripe CLI](https://docs.stripe.com/stripe-cli) and forward webhooks to your computer:
+
+   ```bash
+   stripe login
+   stripe listen --forward-to localhost:3000/api/stripe/webhook
+   ```
+
+4. Copy the signing secret it prints (`whsec_...`) to `STRIPE_WEBHOOK_SECRET`.
+
+The price on the landing page is plain text in `components/hero-section.tsx`. Keep it in step with the Stripe price.
+
+## 4. Try it
+
+With `stripe listen` still running:
 
 ```bash
 pnpm dev
 ```
 
-Visit [http://localhost:3000](http://localhost:3000) - your SaaS is ready!
+1. Create an account at [localhost:3000/sign-up](http://localhost:3000/sign-up).
+2. Open `/app`. You are sent back to the landing page, because you haven't paid.
+3. Click **Get access** and pay with card `4242 4242 4242 4242`, any future date and any CVC.
+4. You land in `/app`.
 
-## 🧪 Test Payments (Local)
+## Deploy to Vercel
 
-### Setup Stripe CLI
-```bash
-# Install Stripe CLI
-# macOS: brew install stripe/stripe-cli/stripe
-# Download from: https://stripe.com/docs/stripe-cli
+1. Push your repo to GitHub and import it in [Vercel](https://vercel.com/new).
+2. Add every variable from `.env.example`. Set `NEXT_PUBLIC_SITE_URL` to your domain.
+3. In Supabase, set the site URL to your domain and add `https://your-domain.com/**` to the redirect URLs.
+4. In Stripe, add a webhook endpoint for `https://your-domain.com/api/stripe/webhook` with the event `checkout.session.completed`. Put its signing secret in Vercel.
+5. Make a test purchase, then switch to live Stripe keys, a live price and a live webhook.
 
-# Login and forward webhooks
-stripe login
-stripe listen --forward-to localhost:3000/api/stripe/webhook
-```
+### Before you launch
 
-Copy the webhook secret from CLI output to `.env.local`
+- [ ] The free-access migration from `supabase/optional_migrations` is **not** applied to the production database
+- [ ] Email confirmation is on in Supabase
+- [ ] A custom SMTP provider is set in Supabase (the built-in email sender is for testing)
+- [ ] The privacy policy and terms are your own
+- [ ] You have made one real purchase and refunded it
 
-### Test Payment Flow
-1. Sign up at `/sign-up`
-2. Try to access `/app` - you'll be redirected to purchase
-3. Use test card: `4242 4242 4242 4242`
-4. Complete payment - you should get access to `/app`
+## Troubleshooting
 
-## 🚀 Deploy to Production
+**Paid, but no access.** Check that `stripe listen` is running, or in production that the webhook endpoint shows successful deliveries in Stripe. A 400 means the signing secret doesn't match. A 500 is explained in the server logs.
 
-### Vercel Deployment
-1. Push to GitHub
-2. Import to [Vercel](https://vercel.com)
-3. Add all environment variables
-4. Update `NEXT_PUBLIC_SITE_URL` to your domain
-5. Deploy!
+**"Unable to create checkout session".** `STRIPE_SECRET_KEY` or `STRIPE_PRICE_ID` is missing, or they come from different modes (test and live).
 
-### Update Stripe Webhook
-1. Go to Stripe Dashboard → **Webhooks**
-2. Update endpoint to `https://your-domain.com/api/stripe/webhook`
-3. Copy new signing secret and update in Vercel
+**The reset or confirmation link goes to the wrong page.** The redirect URL isn't on the allow list in Supabase. See step 2.4.
 
-## 🔧 Optional: Development Without Payments
+**"That sign-in link is invalid or has expired".** Links work once, and must be opened in the browser that requested them.
 
-Want to build features without setting up payments? Move the migration file from `optional_migrations` to `migrations` folder, and re-run the migration:
+**Want free access after you have already pushed the migrations?** Copy the file from `supabase/optional_migrations` to `supabase/migrations` and run `npx supabase db push --include-all`. It applies to new accounts only.
 
-```bash
-mv supabase/optional_migrations/20250713170112_allow_access_to_app_without_payment.sql supabase/migrations/
-supabase db push
-```
-
-This sets `has_access = true` by default for new users, so they can access `/app` without paying.
-
-**Important**: Don't run this in production!
-
-## 🐛 Common Issues
-
-**Database connection failed**
-- Check Supabase URL and keys
-- Run `supabase db push` to apply migrations
-
-**Stripe webhook not working**
-- Ensure Stripe CLI is running locally
-- Check webhook secret in `.env.local`
-
-**TypeScript errors**
-- Run `pnpm db:types` to generate types
-- Clear cache: `rm -rf .next && pnpm build`
-
-**Authentication issues**
-- Verify all Supabase keys are correct
-- Check RLS policies are enabled
-
-## 📧 Production Checklist
-
-Before going live:
-- [ ] Update all environment variables to production values
-- [ ] Use Stripe live keys (not test keys)
-- [ ] Set up production webhook endpoint
-- [ ] Configure custom domain
-- [ ] Test payment flow end-to-end
-
-## 🎯 Next Steps
-
-1. **Customize your app** - Edit `app/app/page.tsx`
-2. **Update branding** - Change colors in `app/globals.css`
-3. **Add features** - Build your core SaaS functionality
-4. **Launch** - Share with users!
-
-## 🆘 Need Help?
-
-- **Stuck?** Check error messages in console
-- **Payment Issues?** Verify Stripe setup
-- **Database Problems?** Check Supabase dashboard
-- **Still stuck?** Open an issue with details
-
----
-
-**You're ready to build!** 🚀
-
-Focus on your unique features - the boring stuff is handled for you.
+**Supabase type errors after a schema change.** Run `pnpm db:types`.

@@ -1,87 +1,26 @@
 import type { NextConfig } from 'next';
-import { config } from '@/lib/config';
+
+const securityHeaders = [
+  { key: 'X-Frame-Options', value: 'DENY' },
+  { key: 'X-Content-Type-Options', value: 'nosniff' },
+  { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+  { key: 'Strict-Transport-Security', value: 'max-age=63072000' },
+  // Covers framing, plugins, <base> and form targets. Script and connect
+  // sources are not restricted; add them once you know your third parties.
+  {
+    key: 'Content-Security-Policy',
+    value: "frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'",
+  },
+];
 
 const nextConfig: NextConfig = {
-  // Performance optimizations
   poweredByHeader: false,
-  
-  // Enable compression
-  compress: true,
-  
-  // Compiler optimizations
   compiler: {
-    // Remove console logs in production
-    removeConsole: config.app.env === 'production',
+    // Keep errors and warnings: they are how you find failed webhooks.
+    removeConsole: process.env.NODE_ENV === 'production' ? { exclude: ['error', 'warn'] } : false,
   },
-
-  // Optimize images and assets
-  images: {
-    formats: ['image/webp', 'image/avif'],
-    minimumCacheTTL: 31536000, // 1 year
-  },
-
-  // Bundle analysis
-  webpack: (config, { dev, isServer }) => {
-    // Optimize bundle size
-    if (!dev && !isServer) {
-      config.optimization.splitChunks = {
-        ...config.optimization.splitChunks,
-        cacheGroups: {
-          ...config.optimization.splitChunks?.cacheGroups,
-          // Separate vendor chunks to improve caching
-          vendor: {
-            test: /[\\/]node_modules[\\/]/,
-            name: 'vendors',
-            chunks: 'all',
-            enforce: true,
-          },
-          // Separate common chunks
-          common: {
-            name: 'common',
-            minChunks: 2,
-            chunks: 'all',
-            enforce: true,
-          },
-        },
-      };
-    }
-
-    // Tree shaking optimization
-    config.optimization.usedExports = true;
-    config.optimization.sideEffects = false;
-
-    return config;
-  },
-
-  // Enable modern output
-  output: 'standalone',
-
-  // Headers for performance
   async headers() {
-    return [
-      {
-        source: '/(.*)',
-        headers: [
-          {
-            key: 'X-DNS-Prefetch-Control',
-            value: 'on'
-          },
-          {
-            key: 'X-Frame-Options',
-            value: 'DENY'
-          }
-        ],
-      },
-      {
-        source: '/static/(.*)',
-        headers: [
-          {
-            key: 'Cache-Control',
-            value: 'public, max-age=31536000, immutable'
-          }
-        ],
-      }
-    ];
+    return [{ source: '/(.*)', headers: securityHeaders }];
   },
 };
 
